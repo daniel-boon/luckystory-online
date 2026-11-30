@@ -1,5 +1,5 @@
 {
-  "buildCommand": "node unzip.js",
+  "buildCommand": "node unzip.js && node daily.js",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false
