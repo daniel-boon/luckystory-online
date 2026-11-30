@@ -1,0 +1,31 @@
+name: daily-rebuild
+on:
+  schedule:
+    - cron: "5 17 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bump build date (triggers Vercel deploy)
+        run: |
+          TZ=Asia/Bangkok date +%F > last-build.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add last-build.txt
+          git commit -m "daily rebuild $(cat last-build.txt)" || exit 0
+          git push
+      - name: Ping IndexNow
+        run: |
+          sleep 180
+          KEY=f870cdf80694f8cd808194201f7658b8
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            URLS=$(curl -s https://luckystory.online/sitemap.xml | grep -o '<loc>[^<]*' | sed 's/<loc>//' | jq -R . | jq -s .)
+          else
+            URLS=$(printf '%s\n' / /horoscope /lucky-colors /horoscope/aries /horoscope/taurus /horoscope/gemini /horoscope/cancer /horoscope/leo /horoscope/virgo /horoscope/libra /horoscope/scorpio /horoscope/sagittarius /horoscope/capricorn /horoscope/aquarius /horoscope/pisces | sed 's#^#https://luckystory.online#' | jq -R . | jq -s .)
+          fi
+          jq -n --argjson u "$URLS" --arg k "$KEY" '{host:"luckystory.online",key:$k,keyLocation:("https://luckystory.online/"+$k+".txt"),urlList:$u}' > body.json
+          curl -s -o /dev/null -w "IndexNow HTTP %{http_code}\n" -X POST https://api.indexnow.org/indexnow -H "Content-Type: application/json; charset=utf-8" --data @body.json
