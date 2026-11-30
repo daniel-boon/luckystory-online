@@ -1,0 +1,6 @@
+{
+  "buildCommand": "node unzip.js",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false
+}
